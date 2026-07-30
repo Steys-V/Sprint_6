@@ -6,7 +6,6 @@ ENV/
 
 # Результаты тестов и отчёты
 allure-results/
-allure-report/
 *.png
 debug_*.png
 
