@@ -1,16 +1,32 @@
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.keys import Keys
 from selenium.common.exceptions import ElementClickInterceptedException
-import time
 import allure
+from pages.base_page import BasePage
+from locators.order_page_locators import (
+    NAME_INPUT,
+    SURNAME_INPUT,
+    ADDRESS_INPUT,
+    METRO_INPUT,
+    PHONE_INPUT,
+    NEXT_BUTTON,
+    DATE_INPUT,
+    RENTAL_PERIOD_DROPDOWN,
+    RENTAL_PERIOD_OPTIONS,
+    COLOR_BLACK,
+    COLOR_GREY,
+    COMMENT_INPUT,
+    ORDER_BUTTON,
+    CONFIRMATION_MODAL,
+    SUCCESS_MODAL,
+    YES_BUTTON
+)
 
 
-class OrderPage:
-    def __init__(self, driver):
-        self.driver = driver
-        self.wait = WebDriverWait(driver, 10)
+class OrderPage(BasePage):
+    """Класс для работы со страницей заказа"""
 
     def _set_react_input_value(self, element, value):
         """Специальный метод для ввода данных в React-поля"""
@@ -24,43 +40,29 @@ class OrderPage:
 
     @allure.step("Заполнить форму заказа (шаг 1)")
     def fill_order_form_step1(self, name, surname, address, metro, phone):
-        name_input = self.wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "input[placeholder='* Имя']")))
-        name_input.clear()
-        name_input.send_keys(name)
+        self.fill_field(NAME_INPUT, name)
+        self.fill_field(SURNAME_INPUT, surname)
+        self.fill_field(ADDRESS_INPUT, address)
 
-        surname_input = self.driver.find_element(By.CSS_SELECTOR, "input[placeholder='* Фамилия']")
-        surname_input.clear()
-        surname_input.send_keys(surname)
-
-        address_input = self.driver.find_element(By.CSS_SELECTOR, "input[placeholder='* Адрес: куда привезти заказ']")
-        address_input.clear()
-        address_input.send_keys(address)
-
-        metro_input = self.driver.find_element(By.CSS_SELECTOR, "input[placeholder='* Станция метро']")
+        metro_input = self.find_element(METRO_INPUT)
         metro_input.clear()
         metro_input.send_keys(metro)
-        time.sleep(1.5)
+
+        self.wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, ".Dropdown-option")))
+
         metro_input.send_keys(Keys.ARROW_DOWN)
         metro_input.send_keys(Keys.ENTER)
 
-        phone_input = self.driver.find_element(By.CSS_SELECTOR,
-                                               "input[placeholder='* Телефон: на него позвонит курьер']")
-        phone_input.clear()
-        phone_input.send_keys(phone)
-
-        return self
+        self.fill_field(PHONE_INPUT, phone)
 
     @allure.step("Нажать кнопку Далее")
     def click_next_button(self):
-        next_button = self.wait.until(EC.element_to_be_clickable((By.XPATH, "//button[contains(text(), 'Далее')]")))
-        self.driver.execute_script("arguments[0].click();", next_button)
-        time.sleep(2)
-        return self
+        self.click_element(NEXT_BUTTON)
+        self.wait.until(EC.presence_of_element_located(DATE_INPUT))
 
     @allure.step("Выбрать дату аренды")
     def select_rental_date(self, date_text):
-        date_input = self.wait.until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, "input[placeholder='* Когда привезти самокат']")))
+        date_input = self.find_element(DATE_INPUT)
         date_input.click()
         date_input.clear()
 
@@ -68,92 +70,73 @@ class OrderPage:
 
         date_input.send_keys(Keys.TAB)
         date_input.send_keys(Keys.ESCAPE)
-        time.sleep(1)
-        return self
+
+        calendar_locator = (By.CSS_SELECTOR, ".react-datepicker")
+        try:
+            self.wait.until(EC.invisibility_of_element_located(calendar_locator))
+        except Exception:
+            pass
 
     @allure.step("Выбрать срок аренды")
     def select_rental_period(self, period_index=0):
-        dropdown = self.wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, ".Dropdown-control")))
-
+        dropdown = self.wait.until(EC.element_to_be_clickable(RENTAL_PERIOD_DROPDOWN))
         self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", dropdown)
-        time.sleep(0.5)
 
         try:
             dropdown.click()
         except ElementClickInterceptedException:
             self.driver.execute_script("arguments[0].click();", dropdown)
 
-        time.sleep(1)
+        self.wait.until(EC.presence_of_all_elements_located(RENTAL_PERIOD_OPTIONS))
 
-        options = self.driver.find_elements(By.CSS_SELECTOR, ".Dropdown-option")
+        options = self.driver.find_elements(*RENTAL_PERIOD_OPTIONS)
         if options and period_index < len(options):
             options[period_index].click()
-        time.sleep(1)
-        return self
 
     @allure.step("Выбрать цвет самоката")
     def select_color(self, color="black"):
-        color_element = self.wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, f"input[id='{color}']")))
+        color_locator = COLOR_BLACK if color == "black" else COLOR_GREY
+
+        color_element = self.wait.until(EC.element_to_be_clickable(color_locator))
         self.driver.execute_script("arguments[0].click();", color_element)
-        time.sleep(1)
-        return self
+
+        self.wait.until(lambda driver: driver.find_element(*color_locator).is_selected())
 
     @allure.step("Заполнить комментарий для курьера")
     def fill_comment(self, comment):
-        comment_input = self.driver.find_element(By.CSS_SELECTOR, "input[placeholder='Комментарий для курьера']")
+        comment_input = self.find_element(COMMENT_INPUT)
         comment_input.clear()
         comment_input.send_keys(comment)
         comment_input.send_keys(Keys.TAB)
-        return self
 
     @allure.step("Нажать кнопку Заказать на втором шаге")
     def click_order_button(self):
-        order_button = self.wait.until(
-            EC.presence_of_element_located(
-                (By.XPATH, "(//button[contains(text(), 'Заказать')])[2]")
-            )
-        )
-
+        order_button = self.wait.until(EC.element_to_be_clickable(ORDER_BUTTON))
         self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", order_button)
-        time.sleep(1)
-
+        self.wait.until(lambda driver: order_button.is_enabled())
         self.driver.execute_script("arguments[0].click();", order_button)
-        time.sleep(3)
-
-        return self
+        self.wait.until(EC.presence_of_element_located(CONFIRMATION_MODAL))
 
     @allure.step("Проверить появление модального окна подтверждения")
     def is_confirmation_modal_visible(self):
         try:
-            modal = WebDriverWait(self.driver, 10).until(
-                EC.visibility_of_element_located(
-                    (By.XPATH, "//*[contains(translate(text(), 'А-Я', 'а-я'), 'оформить заказ')]")
-                )
-            )
+            self.wait.until(EC.visibility_of_element_located(CONFIRMATION_MODAL))
             return True
-        except Exception:
+        except TimeoutException:
             self.driver.save_screenshot("debug_modal_final.png")
             return False
 
     @allure.step("Подтвердить заказ в модальном окне")
     def confirm_order(self):
-        yes_button = self.wait.until(EC.element_to_be_clickable((By.XPATH, "//button[contains(text(), 'Да')]")))
-        self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", yes_button)
-        time.sleep(0.5)
-        self.driver.execute_script("arguments[0].click();", yes_button)
-        time.sleep(3)
-        return self
+        self.wait.until(EC.element_to_be_clickable(YES_BUTTON))
+        self.click_element(YES_BUTTON)
+        self.wait.until(EC.presence_of_element_located(SUCCESS_MODAL))
 
     @allure.step("Проверить появление сообщения об успехе")
     def is_success_message_visible(self):
         try:
-            success_modal = WebDriverWait(self.driver, 10).until(
-                EC.visibility_of_element_located(
-                    (By.XPATH,
-                     "//*[contains(text(), 'Заказ оформлен') or contains(text(), 'успешно') or contains(text(), 'Успешно')]")
-                )
-            )
+            self.wait.until(EC.visibility_of_element_located(SUCCESS_MODAL))
             return True
-        except Exception:
+        except TimeoutException:
             self.driver.save_screenshot("debug_success_message.png")
             return False

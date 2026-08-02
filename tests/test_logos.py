@@ -1,55 +1,41 @@
 import pytest
 import allure
-from selenium.webdriver.support.ui import WebDriverWait
-from pages.main_page import MainPage
+from constants import SAMOKAT_FULL_URL, DZEN_FULL_URL
 
 
 @allure.feature("Тестирование логотипов")
 class TestLogos:
     """Тесты для проверки переходов по логотипам"""
 
-    @pytest.fixture(autouse=True)
-    def setup(self, driver):
-        """Инициализация страницы"""
-        self.main_page = MainPage(driver).open()
-        self.driver = driver  # ← ДОБАВИТЬ ЭТУ СТРОКУ!
-
     @allure.story("Переход по логотипу Самоката")
     @allure.title("Клик по логотипу Самоката открывает главную страницу")
-    def test_samokat_logo_redirect(self):
+    def test_samokat_logo_redirect(self, setup):
         """Проверка: клик по логотипу Самоката ведёт на главную страницу"""
 
         with allure.step("Кликаем на логотип Самоката"):
-            self.main_page.click_samokat_logo()
+            setup.click_samokat_logo()
 
-        with allure.step("Проверяем, что остались на главной странице Самоката"):
-            assert self.main_page.check_url_contains("qa-scooter"), \
-                f"Неверный URL после клика на логотип Самоката: {self.driver.current_url}"
+        with allure.step("Проверяем, что URL соответствует главной странице Самоката"):
+            assert setup.check_url_starts_with(SAMOKAT_FULL_URL), \
+                f"Неверный URL после клика на логотип Самоката: {setup.get_current_url()}"
 
     @allure.story("Переход по логотипу Яндекса")
     @allure.title("Клик по логотипу Яндекса открывает Дзен в новой вкладке")
-    def test_yandex_logo_redirect(self):
+    def test_yandex_logo_redirect(self, setup):
         """Проверка: клик по логотипу Яндекса открывает Дзен в новой вкладке"""
 
-        # Запоминаем главное окно и количество вкладок
-        main_window = self.driver.current_window_handle
-        initial_windows_count = len(self.driver.window_handles)
+        with allure.step("Запоминаем handle главного окна"):
+            main_window = setup.get_current_window_handle()
 
         with allure.step("Кликаем на логотип Яндекса"):
-            self.main_page.click_yandex_logo()
-
-        with allure.step("Ждём появления новой вкладки"):
-            WebDriverWait(self.driver, 10).until(
-                lambda driver: len(driver.window_handles) > initial_windows_count
-            )
+            setup.click_yandex_logo()
 
         with allure.step("Переключаемся на новую вкладку"):
-            self.main_page.switch_to_last_window()
+            setup.switch_to_new_tab()
 
-        with allure.step("Проверяем, что открылся Дзен"):
-            assert self.main_page.check_url_contains("dzen"), \
-                f"Неверный URL: {self.driver.current_url}"
+        with allure.step("Проверяем, что URL соответствует Дзену"):
+            assert setup.check_url_starts_with(DZEN_FULL_URL), \
+                f"Неверный URL: {setup.get_current_url()}"
 
         with allure.step("Закрываем вкладку Дзена и возвращаемся"):
-            self.driver.close()
-            self.driver.switch_to.window(main_window)
+            setup.close_tab_and_return(main_window)
