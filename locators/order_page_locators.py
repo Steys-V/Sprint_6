@@ -21,3 +21,6 @@ ORDER_BUTTON = (By.XPATH, "(//button[contains(text(), 'Заказать')])[2]")
 CONFIRMATION_MODAL = (By.XPATH, "//*[contains(translate(text(), 'А-Я', 'а-я'), 'оформить заказ')]")
 SUCCESS_MODAL = (By.XPATH, "//*[contains(text(), 'Заказ оформлен') or contains(text(), 'успешно') or contains(text(), 'Успешно')]")
 YES_BUTTON = (By.XPATH, "//button[contains(text(), 'Да')]")
+
+METRO_DROPDOWN_OPTIONS = (By.CSS_SELECTOR, ".select-search__option")
+CALENDAR_POPUP = (By.CSS_SELECTOR, ".react-datepicker")

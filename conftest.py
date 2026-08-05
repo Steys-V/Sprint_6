@@ -1,20 +1,21 @@
 import pytest
 from selenium import webdriver
-from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.firefox.options import Options
+
 from pages.main_page import MainPage
+from pages.order_page import OrderPage
 
 
 @pytest.fixture(scope="function")
 def driver():
-    """Фикстура для инициализации WebDriver"""
-    chrome_options = Options()
-    chrome_options.add_argument("--headless")
-    chrome_options.add_argument("--window-size=1920,1080")
-    chrome_options.add_argument("--disable-gpu")
-    chrome_options.add_argument("--no-sandbox")
-    chrome_options.add_argument("--disable-dev-shm-usage")
+    """Фикстура для инициализации Firefox WebDriver"""
+    firefox_options = Options()
 
-    driver = webdriver.Chrome(options=chrome_options)
+    # НЕ добавляем --headless, иначе браузер будет невидимым
+    # firefox_options.add_argument("--headless")
+
+    driver = webdriver.Firefox(options=firefox_options)
+    driver.set_window_size(1920, 1080)
     driver.implicitly_wait(10)
 
     yield driver
@@ -23,7 +24,20 @@ def driver():
 
 
 @pytest.fixture()
-def setup(driver):
+def main_page(driver):
     """Фикстура для инициализации главной страницы"""
-    main_page = MainPage(driver).open()
-    return main_page  # ← ОБЯЗАТЕЛЬНО ДОБАВИТЬ return!
+    page = MainPage(driver)
+    page.open()
+    return page
+
+
+@pytest.fixture
+def setup(main_page):
+    """Главная страница (алиас для main_page)"""
+    return main_page
+
+
+@pytest.fixture
+def order_page(setup):
+    """Объект страницы оформления заказа"""
+    return OrderPage(setup.driver)
