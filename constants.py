@@ -2,7 +2,7 @@
 MAIN_SITE_URL = "https://qa-scooter.praktikum-services.ru/"
 
 # URL для проверки переходов (полные)
-SAMOKAT_FULL_URL = "https://qa-scooter.praktikum-services.ru/"
+SAMOKAT_FULL_URL = MAIN_SITE_URL
 DZEN_FULL_URL = "https://dzen.ru/"
 
 # Эндпоинты

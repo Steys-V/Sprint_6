@@ -9,7 +9,7 @@ from locators.main_page_locators import (
     ACCORDION_PANELS,
 )
 from constants import MAIN_SITE_URL
-
+from selenium.common.exceptions import ElementClickInterceptedException
 
 class MainPage(BasePage):
     """Класс для работы с главной страницей"""
@@ -47,14 +47,15 @@ class MainPage(BasePage):
     def scroll_to_faq(self):
         self.scroll_to_element(FAQ_SECTION)
 
-    @allure.step("Кликнуть на вопрос FAQ по индексу")
     def click_faq_question(self, index):
-        self.scroll_to_faq()
         buttons = self.wait_for_elements(ACCORDION_BUTTONS)
-        if index < len(buttons):
-            buttons[index].click()
-        else:
-            raise IndexError(f"Индекс {index} выходит за диапазон. Найдено вопросов: {len(buttons)}")
+        button = buttons[index]
+        self.scroll_into_view(button)
+
+        try:
+            button.click()
+        except ElementClickInterceptedException:
+            self.js_click(button)
 
     @allure.step("Проверить, что ответ на вопрос виден")
     def is_faq_answer_visible(self, index):
@@ -78,6 +79,13 @@ class MainPage(BasePage):
 
     @allure.step("Переключиться на новую вкладку с ожиданием")
     def switch_to_new_tab(self):
-        """Переключиться на новую вкладку с ожиданием её появления"""
-        self.wait_for_windows_count(2)  # главное окно + новая вкладка
-        self.switch_to_last_window()
+        self.wait.until(lambda d: len(d.window_handles) > 1)
+
+        for handle in self.driver.window_handles:
+            if handle != self.driver.current_window_handle:
+                self.driver.switch_to.window(handle)
+                break
+
+        self.wait.until(lambda d: d.current_url not in ("", "about:blank"))
+
+    

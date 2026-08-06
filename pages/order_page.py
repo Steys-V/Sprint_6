@@ -65,6 +65,29 @@ class OrderPage(BasePage):
     def click_next_button(self):
         self.click_element(NEXT_BUTTON)
         self.wait_for_element(DATE_INPUT)
+        
+    @allure.step("Подготовка: переход ко второму шагу формы")
+    def open_order_step2(self, main_page, order_data):
+        """Заполнить шаг 1 и перейти на шаг 2"""
+        main_page.click_order_button_header()
+        self.fill_order_form_step1(
+            order_data["name"],
+            order_data["surname"],
+            order_data["address"],
+            order_data["metro"],
+            order_data["phone"]
+        )
+        self.click_next_button()
+
+    @allure.step("Подготовка: форма заполнена и нажата кнопка 'Заказать'")
+    def submit_order_form(self, main_page, order_data):
+        """Прогнать весь флоу до нажатия кнопки 'Заказать'"""
+        self.open_order_step2(main_page, order_data)
+        self.select_rental_date(order_data["date"])
+        self.select_rental_period(period_index=0)
+        self.select_color(order_data["color"])
+        self.fill_comment(order_data["comment"])
+        self.click_order_button()
 
     @allure.step("Выбрать дату аренды")
     def select_rental_date(self, date_text):
