@@ -1,0 +1,44 @@
+# Виртуальное окружение
+.venv/
+venv/
+env/
+ENV/
+
+# Результаты тестов и отчёты
+allure-results/
+*.png
+debug_*.png
+
+# Python кэш и скомпилированные файлы
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# PyCharm
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# OS файлы
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Логи и временные файлы
+*.log
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Переменные окружения
+.env
+.env.local
+
+# Дистрибутивы
+dist/
+build/
+*.egg-info/
